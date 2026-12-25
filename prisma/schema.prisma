@@ -1,0 +1,144 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model Project {
+  id        String   @id @default(cuid())
+  name      String
+  fps       Int      @default(30)
+  width     Int      @default(1920)
+  height    Int      @default(1080)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  assets    Asset[]
+  jobs      Job[]
+  transcripts Transcript[]
+  captionTrack CaptionTrack?
+  narrationEdit NarrationEdit?
+  videoTimeline VideoTimeline?
+}
+
+model Asset {
+  id           String    @id
+  projectId    String
+  project      Project   @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  kind         String
+  slotKey      String?
+  originalName String
+  relativePath String    @unique
+  mimeType     String
+  sizeBytes    BigInt
+  durationUs   BigInt
+  width        Int?
+  height       Int?
+  fps          Float?
+  videoCodec   String?
+  audioCodec   String?
+  sampleRate   Int?
+  channels     Int?
+  createdAt    DateTime  @default(now())
+  removedAt    DateTime?
+  jobs         Job[]
+  transcripts  Transcript[]
+  narrationEdits NarrationEdit[]
+
+  @@unique([projectId, slotKey])
+  @@index([projectId, removedAt, createdAt])
+}
+
+model Job {
+  id              String    @id @default(cuid())
+  projectId       String
+  project         Project   @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  assetId         String
+  asset           Asset     @relation(fields: [assetId], references: [id])
+  type            String    @default("TRANSCRIBE")
+  status          String    @default("QUEUED")
+  activeKey       String?   @unique
+  model           String
+  language        String    @default("auto")
+  progress        Float     @default(0)
+  stage           String    @default("Waiting for worker")
+  attempts        Int       @default(0)
+  ownerId         String?
+  cancelRequested Boolean   @default(false)
+  error           String?
+  createdAt       DateTime  @default(now())
+  startedAt       DateTime?
+  finishedAt      DateTime?
+  transcript      Transcript?
+  inputJson       String?
+  outputJson      String?
+  narrationEdits  NarrationEdit[]
+
+  @@index([status, createdAt])
+  @@index([projectId, assetId, createdAt])
+}
+
+model Transcript {
+  id                  String   @id @default(cuid())
+  projectId           String
+  project             Project  @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  assetId             String
+  asset               Asset    @relation(fields: [assetId], references: [id])
+  jobId               String   @unique
+  job                 Job      @relation(fields: [jobId], references: [id])
+  model               String
+  language            String
+  languageProbability Float
+  wordCount           Int
+  payloadJson         String
+  createdAt           DateTime @default(now())
+  captionTracks       CaptionTrack[]
+
+  @@index([projectId, assetId, createdAt])
+}
+
+model CaptionTrack {
+  id           String     @id @default(cuid())
+  projectId    String     @unique
+  project      Project    @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  transcriptId String
+  transcript   Transcript @relation(fields: [transcriptId], references: [id])
+  revision     Int        @default(1)
+  payloadJson  String
+  createdAt    DateTime   @default(now())
+  updatedAt    DateTime   @updatedAt
+}
+
+model WorkerState {
+  id           String    @id
+  ownerId      String?
+  heartbeatAt  DateTime?
+  leaseUntil   DateTime?
+  currentJobId String?
+}
+
+model NarrationEdit {
+  id            String   @id @default(cuid())
+  projectId     String   @unique
+  project       Project  @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  assetId       String
+  asset         Asset    @relation(fields: [assetId], references: [id])
+  analysisJobId String
+  analysisJob   Job      @relation(fields: [analysisJobId], references: [id])
+  revision      Int      @default(1)
+  payloadJson   String
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+}
+
+model VideoTimeline {
+  id          String   @id @default(cuid())
+  projectId   String   @unique
+  project     Project  @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  revision    Int      @default(1)
+  payloadJson String
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}

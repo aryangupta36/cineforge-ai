@@ -1,0 +1,41 @@
+{
+  "name": "cineforge-ai",
+  "version": "1.0.0",
+  "private": true,
+  "engines": {
+    "node": ">=24.11.1"
+  },
+  "scripts": {
+    "dev": "next dev --hostname 127.0.0.1",
+    "build": "prisma generate && next build",
+    "start": "next start --hostname 127.0.0.1",
+    "db:generate": "prisma generate",
+    "db:migrate": "tsx scripts/initialize-database.ts && prisma migrate deploy",
+    "typecheck": "tsc --noEmit",
+    "test": "tsx --test --test-concurrency=1 tests/*.test.ts",
+    "setup": "prisma generate && tsx scripts/initialize-database.ts && prisma migrate deploy",
+    "postinstall": "prisma generate",
+    "worker": "tsx workers/worker.ts",
+    "whisper:setup": "tsx scripts/setup-whisper.ts",
+    "test:fixtures": "tsx scripts/download-speech-fixture.ts"
+  },
+  "dependencies": {
+    "@prisma/client": "6.19.3",
+    "lucide-react": "^0.468.0",
+    "next": "16.4.3",
+    "react": "19.3.1",
+    "react-dom": "19.3.1"
+  },
+  "devDependencies": {
+    "@tailwindcss/postcss": "4.3.3",
+    "@types/node": "^24.0.0",
+    "@types/react": "^19.0.0",
+    "@types/react-dom": "^19.0.0",
+    "dotenv": "^17.2.0",
+    "playwright-core": "^1.64.1",
+    "prisma": "6.19.3",
+    "tailwindcss": "4.3.3",
+    "tsx": "^4.20.0",
+    "typescript": "^5.9.0"
+  }
+}
